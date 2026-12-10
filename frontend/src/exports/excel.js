@@ -7,7 +7,7 @@ import { semanasElegidas } from './comun'
 
 // Colores fijos (no los del tema de la app): el Excel se ve igual lo abra quien lo abra.
 const HEX = {
-  fuerza: '1F5C4A', cardio: 'CF5A37', movilidad: '6B58A8', deporte: 'B8801B', activo: '6F8F5C', descanso: '9A958B',
+  fuerza: '1F5C4A', cardio: 'CF5A37', movilidad: '6B58A8', deporte: 'B8801B', activo: '3F78B0', descanso: '9A958B',
 }
 const tenue = (hex) => {
   // Mezcla al 12 % con blanco, para el fondo de la fila del día.

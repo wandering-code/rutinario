@@ -10,9 +10,9 @@ import {
 // siempre igual en el móvil de quien lo reciba.
 const PALETAS = {
   claro: { bg: '#f6f4ef', card: '#ffffff', line: '#e6e1d7', ink: '#1c1d1a', dim: '#66645d', mute: '#9a958b', acc: '#1f5c4a',
-    tipos: { fuerza: '#1f5c4a', cardio: '#cf5a37', movilidad: '#6b58a8', deporte: '#b8801b', activo: '#6f8f5c', descanso: '#a39e94' } },
+    tipos: { fuerza: '#1f5c4a', cardio: '#cf5a37', movilidad: '#6b58a8', deporte: '#b8801b', activo: '#3f78b0', descanso: '#a39e94' } },
   oscuro: { bg: '#121311', card: '#1d1f1c', line: '#30332e', ink: '#f0efea', dim: '#b0ada4', mute: '#7f7c74', acc: '#5fbf9c',
-    tipos: { fuerza: '#5fbf9c', cardio: '#f08a66', movilidad: '#a492e0', deporte: '#e3b04f', activo: '#9cc285', descanso: '#7f7c74' } },
+    tipos: { fuerza: '#5fbf9c', cardio: '#f08a66', movilidad: '#a492e0', deporte: '#e3b04f', activo: '#7fb0e0', descanso: '#7f7c74' } },
 }
 
 export const ANCHOS = { horizontal: 1680, vertical: 1080, dia: 1080 }
