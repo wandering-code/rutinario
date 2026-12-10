@@ -12,7 +12,7 @@ import { EntradaOrdenable, TarjetaEntrada } from './Entrada'
 import EditorEntrada from './EditorEntrada'
 import { useDescansoRutina } from './descanso'
 import SelectorEjercicio from './SelectorEjercicio'
-import { VistaLista, VistaTabla } from './VistasSemana'
+import { VistaCuadricula, VistaLista, VistaTabla } from './VistasSemana'
 import {
   DIAS, DIAS_LETRA, TIPO, clonar, duracionDia, esEntreno, etiquetasSuperserie, formatoMinutos, nombreSemana,
   nuevaEntrada, seriesDia,
@@ -222,6 +222,8 @@ export default function Plan({ data, semana, editar, modo = 'tarjetas' }) {
         onDragStart={({ active }) => setArrastre(active.id)} onDragEnd={alSoltar} onDragCancel={() => setArrastre(null)}>
         {modo === 'tabla' ? (
           <VistaTabla semana={w} accionesDe={accionesDe} onAbrirEntrada={setEntradaAbierta} onAnadir={(diaId) => setSelector({ diaId })} />
+        ) : modo === 'cuadricula' ? (
+          <VistaCuadricula semana={w} accionesDe={accionesDe} onAbrirEntrada={setEntradaAbierta} onAnadir={(diaId) => setSelector({ diaId })} />
         ) : modo === 'lista' ? (
           <VistaLista semana={w} accionesDe={accionesDe} onAbrirEntrada={setEntradaAbierta} onAnadir={(diaId) => setSelector({ diaId })} />
         ) : escritorio ? (

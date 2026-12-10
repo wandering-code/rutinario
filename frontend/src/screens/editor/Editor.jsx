@@ -255,7 +255,7 @@ export default function Editor() {
           )}
           {vista === 'plan' && (
             <div className="lg:ml-auto" title="Forma de ver la semana">
-              <Segmentado tam="sm" opciones={MODOS_SEMANA.map((m) => ({ ...m, label: m.name, name: escritorio ? m.name : '' }))} valor={modoSemana} onChange={cambiarModoSemana} />
+              <Segmentado tam="sm" opciones={MODOS_SEMANA.map((m) => ({ ...m, label: m.name, name: modoSemana === m.id && escritorio ? m.name : '' }))} valor={modoSemana} onChange={cambiarModoSemana} />
             </div>
           )}
           {vista === 'plan' && escritorio && (

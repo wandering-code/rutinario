@@ -1,7 +1,7 @@
 import { Icon } from '../../ui/icons'
 import { BotonIcono, Menu } from '../../ui/piezas'
 import {
-  DIAS, SERIE, TIPO, descansoDe, duracionDia, esEntreno, etiquetasSuperserie, formatoDescanso, formatoMinutos,
+  DIAS, DIAS_CORTO, SERIE, TIPO, descansoDe, duracionDia, esEntreno, etiquetasSuperserie, formatoDescanso, formatoMinutos,
   heredaDescanso, resumenEntrada, seriesDia,
 } from '../../domain/rutina'
 import { menuDia } from './Dia'
@@ -10,12 +10,15 @@ import { useDescansoRutina } from './descanso'
 // Otras formas de ver la semana, además de las tarjetas por columnas:
 //  · Tabla: una fila por ejercicio, con series, reps, carga, RIR, descanso y
 //    tempo en columnas, para comparar de un vistazo.
+//  · Cuadrícula: la misma tabla en vertical, un día por columna y una fila
+//    por hueco (1, 2, 3…), para ver de un vistazo cuántos ejercicios lleva cada día.
 //  · Lista: toda la semana en una sola columna, compacta, como una hoja impresa.
-// En las dos, tocar un ejercicio abre su editor y cada día tiene su menú.
+// En todas, tocar un ejercicio abre su editor y cada día tiene su menú.
 
 export const MODOS_SEMANA = [
   { id: 'tarjetas', name: 'Tarjetas', icono: 'layers' },
   { id: 'tabla', name: 'Tabla', icono: 'table' },
+  { id: 'cuadricula', name: 'Cuadrícula', icono: 'calendar' },
   { id: 'lista', name: 'Lista', icono: 'note' },
 ]
 
@@ -128,6 +131,85 @@ export function VistaTabla({ semana, accionesDe, onAbrirEntrada, onAnadir }) {
               </tbody>
             )
           })}
+        </table>
+      </div>
+    </div>
+  )
+}
+
+// ── Cuadrícula ───────────────────────────────────────────────────────────
+
+export function VistaCuadricula({ semana, accionesDe, onAbrirEntrada, onAnadir }) {
+  const def = useDescansoRutina()
+  const filas = Math.max(1, ...semana.days.map((d) => d.entries.length))
+  const etiquetas = semana.days.map((d) => etiquetasSuperserie(d.entries))
+  const borde = 'border-line/60'
+  return (
+    // En el móvil las siete columnas no caben: la cuadrícula se desliza dentro
+    // de su caja (la página no), con la columna del número fija.
+    <div className="h-full overflow-y-auto px-4 lg:px-6 pb-28 lg:pb-8">
+      <div className="rounded-xl3 bg-surface border border-line/70 sombra-1 overflow-x-auto">
+        <table className="w-full border-collapse text-[13px] table-fixed min-w-[980px]">
+          <colgroup><col className="w-9" />{semana.days.map((d) => <col key={d.id} />)}</colgroup>
+          <thead>
+            <tr>
+              <th className={`sticky left-0 z-10 bg-surface border-b ${borde}`} />
+              {semana.days.map((dia, i) => {
+                const t = TIPO[dia.type]
+                const series = seriesDia(dia)
+                return (
+                  <th key={dia.id} className={`text-left align-top font-normal border-b border-l ${borde} px-2.5 pt-2 pb-2`}
+                    style={{ background: `color-mix(in srgb, ${t.color} 10%, transparent)`, borderTop: `3px solid ${t.color}` }}>
+                    <div className="flex items-center gap-1">
+                      <span className="font-semibold text-[13.5px]">{DIAS_CORTO[i]}</span>
+                      <span className="text-[12px] text-ink-dim truncate">{dia.title || t.name}</span>
+                      <div className="flex-1" />
+                      <Menu boton={<BotonIcono icono="more" label={`Opciones del ${DIAS[i].toLowerCase()}`} tam={26} />} items={menuDia({ dia, ...accionesDe(dia, i) })} />
+                    </div>
+                    <div className="text-[12px] font-semibold tabular mt-0.5">
+                      {dia.entries.length ? `${dia.entries.length} ${dia.entries.length === 1 ? 'ejercicio' : 'ejercicios'}` : <span className="font-normal text-ink-mute">{esEntreno(dia.type) ? 'Sin ejercicios' : '—'}</span>}
+                    </div>
+                    <div className="text-[11.5px] text-ink-mute tabular truncate">
+                      {series ? `${series} series · ~${formatoMinutos(duracionDia(dia, def))}` : '\u00a0'}
+                    </div>
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: filas }, (_, f) => (
+              <tr key={f} className={`border-b ${borde}`}>
+                <td className="sticky left-0 z-10 bg-surface text-center text-[11.5px] font-semibold text-ink-mute tabular align-top pt-2.5">{f + 1}</td>
+                {semana.days.map((dia, i) => {
+                  const e = dia.entries[f]
+                  if (!e) return <td key={dia.id} className={`border-l ${borde} bg-surface-2/25`} />
+                  return (
+                    <td key={dia.id} onClick={() => onAbrirEntrada(e.id)} className={`border-l ${borde} align-top px-2.5 py-2 cursor-pointer hover:bg-surface-2/50 transition-colors`}>
+                      <div className="flex items-start gap-1">
+                        {etiquetas[i][e.id] && <span className="shrink-0 text-[10px] font-bold tabular rounded-md px-1 py-px bg-accent-soft text-accent mt-px">{etiquetas[i][e.id]}</span>}
+                        <span className="font-medium leading-snug line-clamp-2">{e.name}</span>
+                      </div>
+                      <div className="text-[11.5px] text-ink-dim tabular leading-snug mt-0.5">{resumenEntrada(e, def)}</div>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+            <tr>
+              <td className="sticky left-0 z-10 bg-surface" />
+              {semana.days.map((dia, i) => (
+                <td key={dia.id} className={`border-l ${borde} px-1.5 py-1.5`}>
+                  {esEntreno(dia.type) && (
+                    <button onClick={() => onAnadir(dia.id)} aria-label={`Añadir ejercicio al ${DIAS[i].toLowerCase()}`}
+                      className="w-full h-8 rounded-lg text-[12.5px] text-ink-mute hover:text-accent hover:bg-accent-soft inline-flex items-center justify-center gap-1 transition-colors">
+                      <Icon name="plus" size={14} /> Añadir
+                    </button>
+                  )}
+                </td>
+              ))}
+            </tr>
+          </tbody>
         </table>
       </div>
     </div>
