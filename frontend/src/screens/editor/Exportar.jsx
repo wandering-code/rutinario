@@ -59,7 +59,7 @@ function Opcion({ label, children }) {
   )
 }
 
-export default function Exportar({ nombre, data }) {
+export default function Exportar({ nombre, data, original = data }) {
   const datos = useDatos()
   const { avisar } = useAvisos()
   const [formato, setFormato] = useState('imagen')
@@ -104,7 +104,7 @@ export default function Exportar({ nombre, data }) {
     if (formato === 'texto') return [new Blob([aTexto(nombre, data, opts)], { type: 'text/plain;charset=utf-8' }), 'txt']
     if (formato === 'markdown') return [new Blob([aMarkdown(nombre, data, opts)], { type: 'text/markdown;charset=utf-8' }), 'md']
     if (formato === 'csv') return [new Blob([aCSV(nombre, data, opts)], { type: 'text/csv;charset=utf-8' }), 'csv']
-    if (formato === 'json') return [blobJSON({ name: nombre, data }), 'json']
+    if (formato === 'json') return [blobJSON({ name: nombre, data: original }), 'json']
   }
 
   async function accion(modo) {

@@ -5,34 +5,44 @@ import { Boton, BotonIcono, Contador, Etiqueta, Hoja, Menu, Segmentado, SUAVE } 
 import { useDatos } from '../../platform/datos'
 import { Interruptor } from '../../ui/Interruptor'
 import { FormularioEjercicio } from '../ejercicios/FormularioEjercicio'
-import { DIAS_CORTO, TIPOS_SERIE, TIPO, formatoDescanso, nuevaSerie, resumenEntrada } from '../../domain/rutina'
+import { DIAS_CORTO, TIPOS_SERIE, TIPO, formatoDescanso, heredaDescanso, nuevaSerie, resumenEntrada } from '../../domain/rutina'
+import { useDescansoRutina } from './descanso'
 
 const DESCANSOS = [30, 45, 60, 90, 120, 180, 240]
 const INTENSIDADES = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'LISS', 'HIIT', 'Intervalos']
 
-function Descanso({ valor, onChange }) {
+// Selector de descanso. Con `heredado` (los segundos por defecto de la rutina)
+// aparece la opción «Por defecto», que guarda null para seguir a la rutina
+// aunque esta cambie; sin él, siempre es un número (el propio ajuste general).
+export function Descanso({ valor, onChange, heredado }) {
   const [libre, setLibre] = useState(false)
-  const v = Number(valor) || 0
+  const hereda = heredado != null && (valor == null || valor === '')
+  const v = hereda ? null : Number(valor) || 0
+  const otro = v != null && !DESCANSOS.includes(v)
+  const chip = (activo) => `h-8 px-3 rounded-full text-[13px] font-medium tabular transition-all duration-200 ${activo ? 'bg-accent text-on-accent' : 'bg-surface-2/60 text-ink-dim hover:text-ink'}`
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
+        {heredado != null && (
+          <button onClick={() => { onChange(null); setLibre(false) }} className={chip(hereda && !libre)} title="El descanso general de la rutina (se cambia en Detalles de la rutina)">
+            Por defecto · {formatoDescanso(heredado)}
+          </button>
+        )}
         {DESCANSOS.map((s) => (
-          <button key={s} onClick={() => { onChange(s); setLibre(false) }}
-            className={`h-8 px-3 rounded-full text-[13px] font-medium tabular transition-all duration-200 ${v === s && !libre ? 'bg-accent text-on-accent' : 'bg-surface-2/60 text-ink-dim hover:text-ink'}`}>
+          <button key={s} onClick={() => { onChange(s); setLibre(false) }} className={chip(v === s && !libre)}>
             {formatoDescanso(s)}
           </button>
         ))}
-        <button onClick={() => setLibre(true)}
-          className={`h-8 px-3 rounded-full text-[13px] font-medium transition-all duration-200 ${libre || (v && !DESCANSOS.includes(v)) ? 'bg-accent text-on-accent' : 'bg-surface-2/60 text-ink-dim hover:text-ink'}`}>
-          {v && !DESCANSOS.includes(v) && !libre ? formatoDescanso(v) : 'Otro'}
+        <button onClick={() => setLibre(true)} className={chip(libre || (otro && v))}>
+          {otro && v && !libre ? formatoDescanso(v) : 'Otro'}
         </button>
       </div>
       <AnimatePresence>
         {libre && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="flex items-center gap-2 pt-2.5">
-              <input autoFocus inputMode="numeric" className="campo w-28 tabular" value={valor}
-                onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+              <input autoFocus inputMode="numeric" className="campo w-28 tabular" value={v ?? ''} placeholder={heredado != null ? String(heredado) : ''}
+                onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')); onChange(n || (heredado != null ? null : 0)) }} />
               <span className="text-sm text-ink-dim">segundos</span>
             </div>
           </motion.div>
@@ -53,6 +63,7 @@ function CampoTexto({ label, valor, onChange, placeholder, ancho = '', modo }) {
 
 // Modo simple: todas las series efectivas comparten valores.
 function SeriesSimples({ entrada, cambiar }) {
+  const porDefecto = useDescansoRutina()
   const ef = entrada.sets.filter((s) => s.kind !== 'calentamiento')
   const cal = entrada.sets.filter((s) => s.kind === 'calentamiento')
   const base = ef[0] || nuevaSerie()
@@ -84,7 +95,7 @@ function SeriesSimples({ entrada, cambiar }) {
       </div>
       <div>
         <Etiqueta>Descanso entre series</Etiqueta>
-        <Descanso valor={base.rest} onChange={campo('rest')} />
+        <Descanso valor={base.rest} onChange={campo('rest')} heredado={porDefecto} />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <div>
@@ -109,6 +120,7 @@ function SeriesSimples({ entrada, cambiar }) {
 
 // Modo detallado: una fila por serie.
 function SeriesDetalladas({ entrada, cambiar }) {
+  const porDefecto = useDescansoRutina()
   const set = (i, k) => (v) => cambiar((e) => { e.sets[i][k] = v }, `det:${i}:${k}`)
   let n = 0
   return (
@@ -133,7 +145,8 @@ function SeriesDetalladas({ entrada, cambiar }) {
                 <input className="campo !px-2 !py-2 tabular text-center" value={s.reps} onChange={(e) => set(i, 'reps')(e.target.value)} placeholder="10" />
                 <input className="campo !px-2 !py-2 tabular text-center" value={s.load} onChange={(e) => set(i, 'load')(e.target.value)} placeholder="—" />
                 <input className="campo !px-2 !py-2 tabular text-center" value={s.rir} onChange={(e) => set(i, 'rir')(e.target.value)} placeholder="—" />
-                <input className="campo !px-2 !py-2 tabular text-center" inputMode="numeric" value={s.rest} onChange={(e) => set(i, 'rest')(Number(e.target.value.replace(/\D/g, '')) || 0)} />
+                <input className="campo !px-2 !py-2 tabular text-center" inputMode="numeric" value={heredaDescanso(s) ? '' : s.rest} placeholder={String(porDefecto)} title="Vacío: el descanso por defecto de la rutina"
+                  onChange={(e) => set(i, 'rest')(e.target.value.trim() === '' ? null : Number(e.target.value.replace(/\D/g, '')) || 0)} />
                 <button className="w-7 h-7 grid place-items-center rounded-full text-ink-mute hover:text-danger hover:bg-danger-soft disabled:opacity-30"
                   disabled={entrada.sets.length <= 1}
                   onClick={() => cambiar((e) => { e.sets.splice(i, 1) })} aria-label="Quitar serie">
@@ -154,6 +167,7 @@ function SeriesDetalladas({ entrada, cambiar }) {
 
 export default function EditorEntrada({ abierta, entrada, esUltima, onClose, onChange, onBorrar, onDuplicar, onMover, onCambiarEjercicio, dias, diaActual }) {
   const { porId, musculos } = useDatos()
+  const porDefecto = useDescansoRutina()
   // Se guarda la última entrada vista para que el contenido no desaparezca
   // de golpe mientras la hoja hace su animación de salida.
   const [ultima, setUltima] = useState(entrada)
@@ -175,7 +189,7 @@ export default function EditorEntrada({ abierta, entrada, esUltima, onClose, onC
       )}
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-lg font-semibold tracking-tight leading-tight truncate">{e.name}</h2>
-        <p className="text-[12.5px] text-ink-dim truncate tabular">{resumenEntrada(e)}</p>
+        <p className="text-[12.5px] text-ink-dim truncate tabular">{resumenEntrada(e, porDefecto)}</p>
       </div>
       <BotonIcono icono="pencil" label={ej ? 'Editar el ejercicio (nombre, fotos, músculos…)' : 'Añadir a la biblioteca'} onClick={() => setEditandoBase(true)} />
     </div>

@@ -5,6 +5,7 @@ import { motion } from 'motion/react'
 import { Icon } from '../../ui/icons'
 import { useDatos } from '../../platform/datos'
 import { resumenEntrada } from '../../domain/rutina'
+import { useDescansoRutina } from './descanso'
 
 // La tarjeta de un ejercicio dentro de un día. `compacta` es la de la rejilla
 // de escritorio (siete columnas, poco ancho); la otra es la del móvil.
@@ -12,6 +13,7 @@ export const TarjetaEntrada = forwardRef(function TarjetaEntrada(
   { entrada, etiqueta, compacta, arrastrando, superior, onClick, asa, style, ...rest }, ref,
 ) {
   const { porId, musculos } = useDatos()
+  const descanso = useDescansoRutina()
   const ej = porId.get(entrada.exerciseId)
   const img = ej?.images?.[0]
   const principal = ej?.primary?.map((m) => musculos.get(m)?.name).filter(Boolean).slice(0, 2).join(', ')
@@ -37,7 +39,7 @@ export const TarjetaEntrada = forwardRef(function TarjetaEntrada(
           )}
           <span className={`font-medium leading-tight ${compacta ? 'text-[12.5px] line-clamp-2' : 'text-[14.5px] truncate'}`}>{entrada.name}</span>
         </div>
-        <div className={`text-ink-dim tabular mt-0.5 ${compacta ? 'text-[11.5px] leading-snug' : 'text-[13px]'}`}>{resumenEntrada(entrada)}</div>
+        <div className={`text-ink-dim tabular mt-0.5 ${compacta ? 'text-[11.5px] leading-snug' : 'text-[13px]'}`}>{resumenEntrada(entrada, descanso)}</div>
         {!compacta && principal && <div className="text-[12px] text-ink-mute mt-0.5 truncate">{principal}</div>}
       </div>
       {entrada.notes && <Icon name="note" size={13} className="text-ink-mute mt-0.5" />}

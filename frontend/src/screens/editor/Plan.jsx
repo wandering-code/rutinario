@@ -10,6 +10,7 @@ import { useEscritorio } from '../../platform/viewport'
 import { ColumnaDia, SelectorTipo, menuDia } from './Dia'
 import { EntradaOrdenable, TarjetaEntrada } from './Entrada'
 import EditorEntrada from './EditorEntrada'
+import { useDescansoRutina } from './descanso'
 import SelectorEjercicio from './SelectorEjercicio'
 import {
   DIAS, DIAS_LETRA, TIPO, clonar, duracionDia, esEntreno, etiquetasSuperserie, formatoMinutos, nombreSemana,
@@ -88,6 +89,7 @@ function DiaMovil({ dia, indice, acciones, onAbrirEntrada, onAnadir }) {
   const { setNodeRef } = useDroppable({ id: `dia:${dia.id}`, data: { diaId: dia.id } })
   const etiquetas = etiquetasSuperserie(dia.entries)
   const series = seriesDia(dia)
+  const descanso = useDescansoRutina()
   return (
     <div className="px-5 pb-36">
       <div className="flex items-center gap-2 mb-1">
@@ -98,7 +100,7 @@ function DiaMovil({ dia, indice, acciones, onAbrirEntrada, onAnadir }) {
       <input value={dia.title} onChange={(e) => acciones.onTitulo(e.target.value)}
         placeholder={esEntreno(dia.type) ? 'Añade un título (ej. Torso A)' : TIPO[dia.type].name}
         className="w-full bg-transparent text-[15px] text-ink-dim outline-none placeholder:text-ink-mute/70" />
-      {series > 0 && <div className="text-[12px] text-ink-mute tabular mt-1">{dia.entries.length} ejercicios · {series} series · ~{formatoMinutos(duracionDia(dia))}</div>}
+      {series > 0 && <div className="text-[12px] text-ink-mute tabular mt-1">{dia.entries.length} ejercicios · {series} series · ~{formatoMinutos(duracionDia(dia, descanso))}</div>}
       {dia.notes && (
         <button onClick={acciones.onNotas} className="mt-3 w-full text-left text-[13px] text-ink-dim bg-surface-2/50 rounded-xl px-3 py-2 whitespace-pre-line">{dia.notes}</button>
       )}

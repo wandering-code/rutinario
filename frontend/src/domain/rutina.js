@@ -2,13 +2,14 @@
 //
 // rutina.data = {
 //   description, goal,
+//   restDefault: segundos de descanso de las series que no llevan uno propio,
 //   weeks: [{ id, label, days: [día × 7, de lunes a domingo] }],
 //   volume: { mode: 'grupo'|'musculo', secondary: 0.5, objetivo: 'ciencia'|'propio',
 //             ranges: { grupo: [min, max], musculo: [min, max] } },   // ranges: solo con objetivo 'propio'
 // }
 // día   = { id, type, title, notes, entries: [entrada] }
 // entrada = { id, exerciseId, name, mode: 'sets'|'time', detailed,
-//             sets: [{ id, reps, load, rir, rest, kind }],
+//             sets: [{ id, reps, load, rir, rest, kind }],   // rest null = el de la rutina
 //             cardio: { duration, intensity, distance },
 //             tempo, notes, superset }
 //
@@ -62,7 +63,14 @@ export const TIPOS_EJERCICIO = [
 
 // ── Fábricas ────────────────────────────────────────────────────────────
 
-export const nuevaSerie = (base = {}) => ({ reps: '10', load: '', rir: '', rest: 90, kind: 'normal', ...base, id: uid() })
+// Descanso entre series cuando ni la serie ni la rutina dicen otra cosa.
+export const DESCANSO_POR_DEFECTO = 120
+
+// `rest: null` hereda el descanso por defecto de la rutina; un número es propio.
+export const nuevaSerie = (base = {}) => ({ reps: '10', load: '', rir: '', rest: null, kind: 'normal', ...base, id: uid() })
+
+export const heredaDescanso = (s) => s.rest == null || s.rest === ''
+export const descansoDe = (s, def = DESCANSO_POR_DEFECTO) => (heredaDescanso(s) ? def : Number(s.rest) || 0)
 
 export function nuevaEntrada(ejercicio) {
   const tiempo = ejercicio?.kind === 'cardio'
@@ -147,6 +155,7 @@ export function nuevaRutina({ weeks = 1, patron } = {}) {
   return {
     description: '',
     goal: '',
+    restDefault: DESCANSO_POR_DEFECTO,
     weeks: Array.from({ length: weeks }, () => nuevaSemana(patron)),
     volume: { mode: 'grupo', secondary: VOLUMEN_RECOMENDADO.secundarios, objetivo: 'ciencia', ranges: { grupo: [...VOLUMEN_RECOMENDADO.rango], musculo: [...VOLUMEN_RECOMENDADO.rango] } },
   }
@@ -174,6 +183,7 @@ export function normalizar(data) {
   // Un objetivo por modo: 10-20 series tiene sentido por músculo, no por grupo.
   d.volume.ranges = { grupo: [...VOLUMEN_RECOMENDADO.rango], musculo: [...VOLUMEN_RECOMENDADO.rango], ...(d.volume.ranges || {}) }
   delete d.volume.range
+  if (!(Number(d.restDefault) > 0)) d.restDefault = DESCANSO_POR_DEFECTO
   if (!Array.isArray(d.weeks) || d.weeks.length === 0) d.weeks = [nuevaSemana()]
   d.weeks = d.weeks.map((w) => ({
     id: w.id || uid(),
@@ -193,6 +203,21 @@ export function normalizar(data) {
     }),
   }))
   return d
+}
+
+// Copia de solo lectura con cada descanso ya resuelto (el propio o el de la
+// rutina): para exportar y para las cuentas que no distinguen el origen.
+export function conDescansos(data) {
+  const c = structuredClone(data)
+  for (const w of c.weeks) for (const d of w.days) for (const e of d.entries) for (const s of e.sets) s.rest = descansoDe(s, c.restDefault)
+  return c
+}
+
+// Series efectivas con descanso propio (no el de la rutina).
+export function seriesConDescansoPropio(data) {
+  let n = 0
+  for (const w of data.weeks) for (const d of w.days) for (const e of d.entries) for (const s of e.sets) if (s.kind !== 'calentamiento' && !heredaDescanso(s)) n++
+  return n
 }
 
 // Nombres al día con la biblioteca: si un ejercicio se renombra, sus copias en
@@ -228,7 +253,7 @@ const efectivas = (sets) => sets.filter((s) => s.kind !== 'calentamiento')
 
 // "4 × 8-10 · RIR 2 · 1:30 min" si todas las series son iguales;
 // "4 series: 12 / 10 / 8 / 6 · 1:30 min" si cambian.
-export function resumenEntrada(e) {
+export function resumenEntrada(e, def = DESCANSO_POR_DEFECTO) {
   if (e.mode === 'time') {
     const c = e.cardio || {}
     return [c.duration && `${c.duration} min`, c.distance && c.distance, c.intensity].filter(Boolean).join(' · ') || 'Sin detallar'
@@ -244,7 +269,7 @@ export function resumenEntrada(e) {
   const cargaIgual = cargas.length === base.length && cargas.every((c) => c === cargas[0])
   const rirs = base.map((s) => s.rir).filter(Boolean)
   const rirIgual = rirs.length === base.length && rirs.every((r) => r === rirs[0])
-  const descansos = base.map((s) => Number(s.rest) || 0)
+  const descansos = base.map((s) => descansoDe(s, def))
   const descansoIgual = descansos.every((d) => d === descansos[0])
 
   const partes = [iguales ? `${base.length} × ${reps[0]}` : `${base.length} series: ${reps.join(' / ')}`]
@@ -289,7 +314,7 @@ const TRABAJO_SERIE = 45
 const MARGEN_DESCANSO = 20
 const CAMBIO_EJERCICIO = 180
 
-export function duracionDia(dia) {
+export function duracionDia(dia, def = DESCANSO_POR_DEFECTO) {
   let seg = 0
   let ultimoDescanso = 0
   let enSuperserie = false
@@ -302,7 +327,7 @@ export function duracionDia(dia) {
     if (!enSuperserie && e.sets.length) seg += CAMBIO_EJERCICIO
     enSuperserie = !!e.superset
     for (const s of e.sets) {
-      const descanso = e.superset ? 15 : (Number(s.rest) || 0) + MARGEN_DESCANSO
+      const descanso = e.superset ? 15 : descansoDe(s, def) + MARGEN_DESCANSO
       seg += TRABAJO_SERIE + descanso
       ultimoDescanso = descanso
     }

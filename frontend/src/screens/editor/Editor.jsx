@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
@@ -10,7 +10,9 @@ import Plan from './Plan'
 import Volumen from './Volumen'
 import Exportar from './Exportar'
 import { useDatos } from '../../platform/datos'
-import { clonar, nombreSemana, sincronizarNombres, nuevaSemana, seriesDia, textoRecuento } from '../../domain/rutina'
+import { clonar, conDescansos, formatoDescanso, heredaDescanso, nombreSemana, seriesConDescansoPropio, sincronizarNombres, nuevaSemana, seriesDia, textoRecuento } from '../../domain/rutina'
+import { Descanso } from './EditorEntrada'
+import { DescansoRutina } from './descanso'
 
 const VISTAS = [
   { id: 'plan', name: 'Semana', icono: 'calendar' },
@@ -38,6 +40,7 @@ function EstadoGuardado({ estado }) {
 }
 
 function Detalles({ abierto, onClose, doc, editar }) {
+  const propias = seriesConDescansoPropio(doc.data)
   return (
     <Hoja abierta={abierto} onClose={onClose} titulo="Detalles de la rutina" ancho={520} pie={<Boton variante="primario" onClick={onClose}>Listo</Boton>}>
       <div className="space-y-5">
@@ -53,6 +56,19 @@ function Detalles({ abierto, onClose, doc, editar }) {
           <Etiqueta>Descripción</Etiqueta>
           <textarea rows={4} className="campo resize-none" placeholder="Para quién es, progresión, indicaciones generales…" value={doc.data.description}
             onChange={(e) => editar((d) => { d.data.description = e.target.value }, 'desc')} />
+        </div>
+        <div>
+          <Etiqueta>Descanso entre series por defecto</Etiqueta>
+          <Descanso valor={doc.data.restDefault} onChange={(v) => editar((d) => { d.data.restDefault = v || d.data.restDefault }, 'descanso')} />
+          <p className="text-[12.5px] text-ink-dim mt-2">Lo usan todos los ejercicios que no tienen un descanso propio.</p>
+          {propias > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3 rounded-2xl bg-surface-2/40 px-4 py-3">
+              <span className="text-[13px] text-ink-dim flex-1 min-w-48">{propias === 1 ? 'Una serie tiene' : `${propias} series tienen`} un descanso propio y no siguen este.</span>
+              <Boton tam="sm" onClick={() => editar((d) => {
+                for (const w of d.data.weeks) for (const dia of w.days) for (const e of dia.entries) for (const s of e.sets) if (s.kind !== 'calentamiento' && !heredaDescanso(s)) s.rest = null
+              })}>Poner {formatoDescanso(doc.data.restDefault)} en todas</Boton>
+            </div>
+          )}
         </div>
       </div>
     </Hoja>
@@ -110,6 +126,9 @@ export default function Editor() {
   }, [doc, semana])
 
   useEffect(() => { if (doc) document.title = `${doc.name} · Rutinario` ; return () => { document.title = 'Rutinario' } }, [doc?.name]) // eslint-disable-line
+
+  // Descansos ya resueltos, para la vista de series y para exportar.
+  const resuelta = useMemo(() => (doc ? conDescansos(doc.data) : null), [doc?.data]) // eslint-disable-line
 
   if (r.cargando) {
     return <div className="h-full grid place-items-center"><div className="w-6 h-6 rounded-full border-2 border-line border-t-accent animate-spin" /></div>
@@ -238,9 +257,11 @@ export default function Editor() {
       <div className="flex-1 min-h-0">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={vista} className="h-full" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22, ease: SUAVE }}>
+            <DescansoRutina.Provider value={data.restDefault}>
             {vista === 'plan' && <Plan data={data} semana={Math.min(semana, data.weeks.length - 1)} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
-            {vista === 'series' && <Volumen data={data} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
-            {vista === 'exportar' && <Exportar nombre={doc.name} data={data} />}
+            {vista === 'series' && <Volumen data={resuelta} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
+            {vista === 'exportar' && <Exportar nombre={doc.name} data={resuelta} original={data} />}
+            </DescansoRutina.Provider>
           </motion.div>
         </AnimatePresence>
       </div>

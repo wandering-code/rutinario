@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { Icon } from '../../ui/icons'
 import { Menu, BotonIcono } from '../../ui/piezas'
 import { EntradaOrdenable } from './Entrada'
+import { useDescansoRutina } from './descanso'
 import {
   DIAS, DIAS_CORTO, TIPO, TIPOS_DIA, duracionDia, esEntreno, etiquetasSuperserie, formatoMinutos, seriesDia,
 } from '../../domain/rutina'
@@ -50,7 +51,7 @@ export function ColumnaDia({ dia, indice, hoy, acciones, onAbrirEntrada, onAnadi
   const etiquetas = etiquetasSuperserie(dia.entries)
   const entreno = esEntreno(dia.type)
   const series = seriesDia(dia)
-  const min = duracionDia(dia)
+  const min = duracionDia(dia, useDescansoRutina())
 
   return (
     <div className="flex flex-col min-w-0 min-h-0 rounded-[22px] bg-surface-2/35 border border-line/50">
