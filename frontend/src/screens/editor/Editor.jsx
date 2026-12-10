@@ -13,6 +13,7 @@ import { useDatos } from '../../platform/datos'
 import { clonar, conDescansos, formatoDescanso, heredaDescanso, nombreSemana, seriesConDescansoPropio, sincronizarNombres, nuevaSemana, seriesDia, textoRecuento } from '../../domain/rutina'
 import { Descanso } from './EditorEntrada'
 import { DescansoRutina } from './descanso'
+import { MODOS_SEMANA } from './VistasSemana'
 
 const VISTAS = [
   { id: 'plan', name: 'Semana', icono: 'calendar' },
@@ -95,6 +96,12 @@ export default function Editor() {
   const [semana, setSemana] = useState(0)
   const [detalles, setDetalles] = useState(false)
   const [renombrar, setRenombrar] = useState(null)
+  // Forma de ver la semana (tarjetas, tabla, lista): se recuerda en este dispositivo.
+  const [modoSemana, setModoSemana] = useState(() => {
+    const m = localStorage.getItem('rutinario:modo-semana')
+    return MODOS_SEMANA.some((x) => x.id === m) ? m : 'tarjetas'
+  })
+  const cambiarModoSemana = (m) => { setModoSemana(m); localStorage.setItem('rutinario:modo-semana', m) }
   const { avisar, confirmar } = useAvisos()
   const r = useRutina(id)
   const { doc, editar, ajustar, deshacer, rehacer } = r
@@ -246,8 +253,13 @@ export default function Editor() {
               />
             </div>
           )}
+          {vista === 'plan' && (
+            <div className="lg:ml-auto" title="Forma de ver la semana">
+              <Segmentado tam="sm" opciones={MODOS_SEMANA.map((m) => ({ ...m, label: m.name, name: escritorio ? m.name : '' }))} valor={modoSemana} onChange={cambiarModoSemana} />
+            </div>
+          )}
           {vista === 'plan' && escritorio && (
-            <span className="ml-auto text-[12.5px] text-ink-mute whitespace-nowrap tabular">
+            <span className="lg:ml-2 text-[12.5px] text-ink-mute whitespace-nowrap tabular">
               {textoRecuento(w)}{seriesSemana ? ` · ${seriesSemana} series` : ''}
             </span>
           )}
@@ -258,7 +270,7 @@ export default function Editor() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={vista} className="h-full" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22, ease: SUAVE }}>
             <DescansoRutina.Provider value={data.restDefault}>
-            {vista === 'plan' && <Plan data={data} semana={Math.min(semana, data.weeks.length - 1)} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
+            {vista === 'plan' && <Plan modo={modoSemana} data={data} semana={Math.min(semana, data.weeks.length - 1)} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
             {vista === 'series' && <Volumen data={resuelta} editar={(fn, clave) => editar((d) => { fn(d.data) }, clave)} />}
             {vista === 'exportar' && <Exportar nombre={doc.name} data={resuelta} original={data} />}
             </DescansoRutina.Provider>

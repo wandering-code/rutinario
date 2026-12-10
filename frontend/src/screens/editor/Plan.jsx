@@ -12,6 +12,7 @@ import { EntradaOrdenable, TarjetaEntrada } from './Entrada'
 import EditorEntrada from './EditorEntrada'
 import { useDescansoRutina } from './descanso'
 import SelectorEjercicio from './SelectorEjercicio'
+import { VistaLista, VistaTabla } from './VistasSemana'
 import {
   DIAS, DIAS_LETRA, TIPO, clonar, duracionDia, esEntreno, etiquetasSuperserie, formatoMinutos, nombreSemana,
   nuevaEntrada, seriesDia,
@@ -127,7 +128,7 @@ function DiaMovil({ dia, indice, acciones, onAbrirEntrada, onAnadir }) {
 
 // ── Plan ───────────────────────────────────────────────────────────────
 
-export default function Plan({ data, semana, editar }) {
+export default function Plan({ data, semana, editar, modo = 'tarjetas' }) {
   const escritorio = useEscritorio()
   const { avisar, confirmar } = useAvisos()
   const [diaMovil, setDiaMovil] = useState(hoyIndice)
@@ -219,7 +220,11 @@ export default function Plan({ data, semana, editar }) {
     <>
       <DndContext sensors={sensores} collisionDetection={closestCorners}
         onDragStart={({ active }) => setArrastre(active.id)} onDragEnd={alSoltar} onDragCancel={() => setArrastre(null)}>
-        {escritorio ? (
+        {modo === 'tabla' ? (
+          <VistaTabla semana={w} accionesDe={accionesDe} onAbrirEntrada={setEntradaAbierta} onAnadir={(diaId) => setSelector({ diaId })} />
+        ) : modo === 'lista' ? (
+          <VistaLista semana={w} accionesDe={accionesDe} onAbrirEntrada={setEntradaAbierta} onAnadir={(diaId) => setSelector({ diaId })} />
+        ) : escritorio ? (
           <div className="h-full grid grid-cols-7 gap-2 px-4 xl:px-6 pb-5">
             {indicesDias.map((i) => (
               <ColumnaDia key={w.days[i].id} dia={w.days[i]} indice={i} hoy={i === hoyIndice()}

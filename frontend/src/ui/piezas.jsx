@@ -60,6 +60,8 @@ export function Segmentado({ opciones, valor, onChange, className = '', tam = 'm
             key={o.id}
             role="tab"
             aria-selected={activo}
+            aria-label={o.name ? undefined : o.label}
+            title={o.name ? undefined : o.label}
             onClick={(e) => onChange(o.id, e)}
             className={`relative flex items-center gap-1.5 rounded-full font-medium transition-colors duration-200 ${tam === 'sm' ? 'px-3 h-7 text-xs' : 'px-4 h-8 text-[13px]'} ${activo ? 'text-ink' : 'text-ink-dim hover:text-ink'}`}
           >
