@@ -30,3 +30,6 @@ backend/uploads/*
 
 # Capturas y descargas de las pruebas con Playwright
 .playwright-mcp/
+
+# Log de la copia diaria (deploy/backup.sh)
+backup.log
