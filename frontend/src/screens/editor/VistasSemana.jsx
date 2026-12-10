@@ -1,7 +1,7 @@
 import { Icon } from '../../ui/icons'
 import { BotonIcono, Menu } from '../../ui/piezas'
 import {
-  DIAS, DIAS_CORTO, SERIE, TIPO, descansoDe, duracionDia, esEntreno, etiquetasSuperserie, formatoDescanso, formatoMinutos,
+  DIAS, DIAS_CORTO, SERIE, TIPO, descansoDe, esEntreno, etiquetasSuperserie, formatoDescanso,
   heredaDescanso, resumenEntrada, seriesDia,
 } from '../../domain/rutina'
 import { menuDia } from './Dia'
@@ -46,7 +46,7 @@ function columnas(e, def) {
   }
 }
 
-function CabeceraDia({ dia, indice, acciones, onAnadir, def }) {
+function CabeceraDia({ dia, indice, acciones, onAnadir }) {
   const t = TIPO[dia.type]
   const series = seriesDia(dia)
   return (
@@ -54,7 +54,7 @@ function CabeceraDia({ dia, indice, acciones, onAnadir, def }) {
       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color }} />
       <span className="font-semibold text-[14.5px]">{DIAS[indice]}</span>
       <span className="text-[13px] text-ink-dim truncate">{dia.title || t.name}</span>
-      {series > 0 && <span className="text-[12px] text-ink-mute tabular whitespace-nowrap hidden sm:inline">· {series} series · ~{formatoMinutos(duracionDia(dia, def))}</span>}
+      {series > 0 && <span className="text-[12px] text-ink-mute tabular whitespace-nowrap hidden sm:inline">· {series} series</span>}
       <div className="flex-1" />
       {esEntreno(dia.type) && <BotonIcono icono="plus" label={`Añadir ejercicio al ${DIAS[indice].toLowerCase()}`} tam={30} onClick={onAnadir} />}
       <Menu boton={<BotonIcono icono="more" label="Opciones del día" tam={30} />} items={menuDia({ dia, ...acciones })} />
@@ -96,7 +96,7 @@ export function VistaTabla({ semana, accionesDe, onAbrirEntrada, onAnadir }) {
               <tbody key={dia.id} className="border-b border-line last:border-b-0">
                 <tr style={{ background: `color-mix(in srgb, ${TIPO[dia.type].color} 9%, transparent)` }}>
                   <td colSpan={9} className="px-2.5 py-1.5" style={{ borderLeft: `3px solid ${TIPO[dia.type].color}` }}>
-                    <CabeceraDia dia={dia} indice={i} acciones={accionesDe(dia, i)} onAnadir={() => onAnadir(dia.id)} def={def} />
+                    <CabeceraDia dia={dia} indice={i} acciones={accionesDe(dia, i)} onAnadir={() => onAnadir(dia.id)} />
                     <NotasDia dia={dia} />
                   </td>
                 </tr>
@@ -170,7 +170,7 @@ export function VistaCuadricula({ semana, accionesDe, onAbrirEntrada, onAnadir }
                       {dia.entries.length ? `${dia.entries.length} ${dia.entries.length === 1 ? 'ejercicio' : 'ejercicios'}` : <span className="font-normal text-ink-mute">{esEntreno(dia.type) ? 'Sin ejercicios' : '—'}</span>}
                     </div>
                     <div className="text-[11.5px] text-ink-mute tabular truncate">
-                      {series ? `${series} series · ~${formatoMinutos(duracionDia(dia, def))}` : '\u00a0'}
+                      {series ? `${series} series` : '\u00a0'}
                     </div>
                   </th>
                 )
@@ -227,7 +227,7 @@ export function VistaLista({ semana, accionesDe, onAbrirEntrada, onAnadir }) {
           const et = etiquetasSuperserie(dia.entries)
           return (
             <section key={dia.id} className="rounded-2xl bg-surface border border-line/70 sombra-1 px-3 py-2.5" style={{ borderLeft: `4px solid ${TIPO[dia.type].color}` }}>
-              <CabeceraDia dia={dia} indice={i} acciones={accionesDe(dia, i)} onAnadir={() => onAnadir(dia.id)} def={def} />
+              <CabeceraDia dia={dia} indice={i} acciones={accionesDe(dia, i)} onAnadir={() => onAnadir(dia.id)} />
               <NotasDia dia={dia} />
               {dia.entries.length > 0 && (
                 <ol className="mt-1.5">
